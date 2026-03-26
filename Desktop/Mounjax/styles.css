@@ -1,0 +1,148 @@
+:root {
+  --bg: #f5f7fb;
+  --card: #ffffff;
+  --text: #1b1e28;
+  --muted: #5f6b84;
+  --primary: #25d366;
+  --primary-dark: #1faa4f;
+  --secondary: #eaf0ff;
+  --secondary-text: #27324a;
+  --radius: 14px;
+  --shadow: 0 8px 24px rgba(27, 30, 40, 0.08);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, Helvetica, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  line-height: 1.5;
+}
+
+.container {
+  width: min(1100px, 92%);
+  margin: 0 auto;
+}
+
+.hero {
+  background: linear-gradient(125deg, #0f1530, #1f2b57);
+  color: #fff;
+  padding: 72px 0;
+}
+
+.badge {
+  display: inline-block;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+}
+
+h1 {
+  margin: 14px 0 8px;
+  font-size: clamp(1.9rem, 4vw, 3rem);
+  line-height: 1.15;
+  max-width: 720px;
+}
+
+.subtitle {
+  margin: 0 0 26px;
+  font-size: 1.05rem;
+  color: #d5dcff;
+  max-width: 650px;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.btn {
+  display: inline-block;
+  text-decoration: none;
+  font-weight: 700;
+  border-radius: 10px;
+  padding: 12px 18px;
+  transition: transform 0.2s ease, background 0.2s ease, color 0.2s ease;
+}
+
+.btn:hover {
+  transform: translateY(-2px);
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: #083616;
+}
+
+.btn-primary:hover {
+  background: var(--primary-dark);
+  color: #fff;
+}
+
+.btn-secondary {
+  background: var(--secondary);
+  color: var(--secondary-text);
+}
+
+.section {
+  padding: 54px 0;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+}
+
+.card {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 20px;
+  box-shadow: var(--shadow);
+}
+
+.card h2 {
+  margin-top: 0;
+  font-size: 1.2rem;
+}
+
+.card p {
+  margin-bottom: 0;
+  color: var(--muted);
+}
+
+.section-cta {
+  background: #e8f9ee;
+  text-align: center;
+}
+
+.section-cta h2 {
+  margin-top: 0;
+  font-size: 2rem;
+}
+
+.section-cta p {
+  margin: 8px auto 22px;
+  max-width: 650px;
+  color: #37514a;
+}
+
+.footer {
+  background: #121726;
+  color: #aeb7d1;
+  padding: 18px 0;
+  text-align: center;
+}
+
+@media (max-width: 860px) {
+  .cards {
+    grid-template-columns: 1fr;
+  }
+}
