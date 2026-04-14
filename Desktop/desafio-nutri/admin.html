@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Admin — Desafio Nutri</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --purple:#a855f7;--purple-dark:#7c3aed;--purple-light:#1e1030;
+  --dark:#0a0a0f;--surface:#111118;--bg:#0d0d14;
+  --text:#f0e8ff;--muted:#8b7aa8;--border:#2a1f40;
+  --red:#f87171;--red-light:#1f1020;
+}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+
+#login-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--dark);padding:1.5rem}
+.login-box{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:2.5rem 2rem;width:min(380px,100%);text-align:center}
+.login-box .logo{font-family:'Bebas Neue',sans-serif;font-size:2.5rem;color:var(--purple);line-height:1;margin-bottom:.3rem}
+.login-box .sub{font-size:13px;color:var(--muted);margin-bottom:2rem}
+.login-box input{width:100%;padding:.75rem 1rem;background:#0d0d14;border:1.5px solid var(--border);border-radius:10px;font-size:15px;font-family:'DM Sans',sans-serif;outline:none;transition:border .2s;text-align:center;letter-spacing:3px;color:var(--text)}
+.login-box input:focus{border-color:var(--purple)}
+.login-box button{width:100%;margin-top:12px;padding:.8rem;background:var(--purple-dark);color:#fff;border:none;border-radius:10px;font-size:15px;font-weight:600;font-family:'DM Sans',sans-serif;cursor:pointer;transition:background .2s}
+.login-box button:hover{background:#6d28d9}
+.login-err{color:var(--red);font-size:13px;margin-top:10px;display:none}
+
+#admin-screen{display:none}
+.topbar{background:var(--dark);border-bottom:1px solid var(--border);padding:1rem 1.5rem;display:flex;align-items:center;justify-content:space-between}
+.topbar-logo{font-family:'Bebas Neue',sans-serif;font-size:1.6rem;color:var(--purple)}
+.topbar-right{display:flex;align-items:center;gap:12px}
+.topbar-badge{background:var(--purple-light);color:#c084fc;border:1px solid #4c1d95;font-size:11px;font-weight:600;padding:4px 12px;border-radius:20px;letter-spacing:1px}
+.logout-btn{background:none;border:1px solid var(--border);color:var(--muted);font-size:12px;padding:5px 12px;border-radius:8px;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .2s}
+.logout-btn:hover{border-color:var(--muted);color:var(--text)}
+
+.section{padding:2rem 1.25rem;max-width:920px;margin:0 auto}
+.sec-title{font-family:'Bebas Neue',sans-serif;font-size:1.9rem;letter-spacing:1px;margin-bottom:1.25rem;display:flex;align-items:center;gap:12px;color:var(--text)}
+.sec-title::after{content:'';flex:1;height:1px;background:var(--border)}
+
+.admin-table{background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden;width:100%}
+.at-row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px;padding:.9rem 1.2rem;border-bottom:1px solid var(--border)}
+.at-row:last-child{border-bottom:none}
+.at-row:hover{background:#16101f}
+.at-left{display:flex;align-items:center;gap:12px}
+.at-av{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Bebas Neue',sans-serif;font-size:1rem;color:#fff;flex-shrink:0}
+.at-name{font-weight:500;font-size:14px;color:var(--text)}
+.at-pts{font-family:'Bebas Neue',sans-serif;font-size:1.5rem;color:var(--purple);min-width:50px;text-align:right}
+.at-actions{display:flex;gap:6px;align-items:center}
+.act-btn{border:1px solid var(--border);background:var(--surface);border-radius:8px;padding:5px 10px;font-size:12px;font-weight:600;cursor:pointer;color:var(--text);transition:all .15s;font-family:'DM Sans',sans-serif;white-space:nowrap}
+.act-btn:hover{background:var(--purple-light);border-color:#4c1d95;color:#c084fc}
+.act-btn.remove{color:var(--red)}
+.act-btn.remove:hover{background:var(--red-light);border-color:#7f1d1d}
+
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;z-index:100;opacity:0;pointer-events:none;transition:opacity .2s}
+.modal-bg.open{opacity:1;pointer-events:all}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:1.75rem;width:min(360px,92vw)}
+.modal h3{font-family:'Bebas Neue',sans-serif;font-size:1.6rem;margin-bottom:4px;color:var(--text)}
+.modal .modal-sub{font-size:13px;color:var(--muted);margin-bottom:1.25rem}
+.modal-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.m-btn{background:#0d0d14;border:1.5px solid var(--border);border-radius:12px;padding:.75rem .5rem;text-align:center;cursor:pointer;transition:all .15s;font-family:'DM Sans',sans-serif}
+.m-btn:hover{border-color:#7c3aed;background:var(--purple-light)}
+.m-btn .pts{font-family:'Bebas Neue',sans-serif;font-size:1.5rem;color:var(--purple);display:block;line-height:1}
+.m-btn .label{font-size:12px;color:var(--muted);margin-top:3px;display:block}
+.modal-close{width:100%;margin-top:1rem;background:none;border:1px solid var(--border);border-radius:10px;padding:.6rem;font-size:13px;color:var(--muted);cursor:pointer;font-family:'DM Sans',sans-serif}
+.modal-close:hover{background:#16101f;color:var(--text)}
+
+.log-list{background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden;max-height:320px;overflow-y:auto}
+.log-row{display:flex;align-items:center;gap:10px;padding:.7rem 1.1rem;border-bottom:1px solid var(--border);font-size:13px}
+.log-row:last-child{border-bottom:none}
+.log-pts{font-family:'Bebas Neue',sans-serif;font-size:1.1rem;color:var(--purple);min-width:36px}
+.log-pts.neg{color:var(--red)}
+.log-name{font-weight:500;flex:1;color:var(--text)}
+.log-reason{color:var(--muted)}
+.log-time{color:#3d2f55;font-size:11px;white-space:nowrap}
+.log-empty{padding:2rem;text-align:center;color:var(--muted);font-size:13px}
+
+.loading{text-align:center;padding:2.5rem;color:var(--muted);font-size:14px}
+.spinner{width:26px;height:26px;border:3px solid var(--border);border-top-color:var(--purple);border-radius:50%;animation:spin .7s linear infinite;margin:0 auto 10px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.toast{position:fixed;bottom:1.5rem;left:50%;transform:translateX(-50%);background:var(--surface);border:1px solid #4c1d95;color:#c084fc;font-size:13px;font-weight:600;padding:.65rem 1.3rem;border-radius:20px;z-index:200;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="logo">NUTRI<br>ADMIN</div>
+    <p class="sub">Digite a senha para acessar</p>
+    <input type="password" id="pwd-input" placeholder="••••••" onkeydown="if(event.key==='Enter')tryLogin()"/>
+    <button onclick="tryLogin()">Entrar</button>
+    <p class="login-err" id="login-err">Senha incorreta. Tente novamente.</p>
+  </div>
+</div>
+
+<!-- ADMIN -->
+<div id="admin-screen">
+  <div class="topbar">
+    <div class="topbar-logo">DESAFIO NUTRI</div>
+    <div class="topbar-right">
+      <div class="topbar-badge">ADMIN</div>
+      <button class="logout-btn" onclick="logout()">Sair</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="sec-title">Gerenciar pontos</div>
+    <div class="admin-table" id="admin-table">
+      <div class="loading"><div class="spinner"></div>Carregando...</div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="sec-title">Histórico de ações</div>
+    <div class="log-list" id="log-list">
+      <div class="log-empty">Nenhuma ação registrada ainda.</div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-bg" id="modal-bg">
+  <div class="modal">
+    <h3 id="modal-name">Nome</h3>
+    <p class="modal-sub" id="modal-pts-display">0 pontos</p>
+    <div class="modal-grid">
+      <div class="m-btn" onclick="addPts(10,'🥗 Refeição')"><span class="pts">+10</span><span class="label">Refeição postada</span></div>
+      <div class="m-btn" onclick="addPts(30,'🏃 Atividade física')"><span class="pts">+30</span><span class="label">Atividade física</span></div>
+      <div class="m-btn" onclick="addPts(2,'👏 Elogio')"><span class="pts">+2</span><span class="label">Elogio no grupo</span></div>
+      <div class="m-btn" onclick="removePts()"><span class="pts" style="color:#dc2626">-pts</span><span class="label">Remover pontos</span></div>
+    </div>
+    <button class="modal-close" onclick="closeModal()">Fechar</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── CONFIG SUPABASE ──────────────────────────────────────────────
+const SUPABASE_URL = 'https://aelbueeqblekfvtdyrk.supabase.co'
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFlbGJ1ZWVxYmxla2Z2dnRkeXJrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYxMTY5OTAsImV4cCI6MjA5MTY5Mjk5MH0.qLAn6ezmF7VRtBqKrIiAQi3hAJOSy83eAAE2gyDwGfE'
+// ── SENHA ADMIN ─────────────────────────────────────────────────
+const ADMIN_PASSWORD = 'nutri2025'
+// ────────────────────────────────────────────────────────────────
+
+const { createClient } = supabase
+const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+
+
+const PARTICIPANTS = [
+  {id:'p1',name:'Orlando Souza',color:'#2e7d32'},
+  {id:'p2',name:'Eduarda Sales',color:'#1565c0'},
+  {id:'p3',name:'Yasmin',color:'#ad1457'},
+  {id:'p4',name:'Luana Souto',color:'#e65100'},
+  {id:'p5',name:'Rebeca',color:'#6a1b9a'},
+  {id:'p6',name:'Henrique',color:'#00695c'},
+  {id:'p7',name:'Rodrigo Nutri',color:'#c62828'},
+  {id:'p8',name:'Emanuelle Barnabe',color:'#4527a0'},
+  {id:'p9',name:'Ariele Noiva',color:'#2e7d32'},
+]
+const ini = n => n.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase()
+
+let scores = {}
+let logs = []
+let activeId = null
+
+// ── AUTH ──────────────────────────────────────────────────────────
+function tryLogin() {
+  const val = document.getElementById('pwd-input').value
+  if (val === ADMIN_PASSWORD) {
+    document.getElementById('login-screen').style.display = 'none'
+    document.getElementById('admin-screen').style.display = 'block'
+    sessionStorage.setItem('nutri_admin', '1')
+    loadData()
+  } else {
+    document.getElementById('login-err').style.display = 'block'
+    document.getElementById('pwd-input').value = ''
+    document.getElementById('pwd-input').focus()
+  }
+}
+
+function logout() {
+  sessionStorage.removeItem('nutri_admin')
+  document.getElementById('login-screen').style.display = 'flex'
+  document.getElementById('admin-screen').style.display = 'none'
+  document.getElementById('pwd-input').value = ''
+}
+
+// Auto-login se já autenticado na sessão
+if (sessionStorage.getItem('nutri_admin')) {
+  document.getElementById('login-screen').style.display = 'none'
+  document.getElementById('admin-screen').style.display = 'block'
+  loadData()
+}
+
+// ── DADOS ─────────────────────────────────────────────────────────
+async function loadData() {
+  const [scoresRes, logsRes] = await Promise.all([
+    db.from('scores').select('participant_id, points'),
+    db.from('logs').select('*').order('created_at', { ascending: false }).limit(50)
+  ])
+  scores = {}
+  PARTICIPANTS.forEach(p => scores[p.id] = 0)
+  if (scoresRes.data) scoresRes.data.forEach(r => scores[r.participant_id] = r.points)
+  logs = logsRes.data || []
+  renderTable()
+  renderLogs()
+}
+
+function renderTable() {
+  const sorted = [...PARTICIPANTS].sort((a,b) => scores[b.id] - scores[a.id])
+  document.getElementById('admin-table').innerHTML = sorted.map((p,i) => `
+    <div class="at-row">
+      <div class="at-left">
+        <div class="at-av" style="background:${p.color}">${ini(p.name)}</div>
+        <div>
+          <div class="at-name">${i===0?'🥇 ':i===1?'🥈 ':i===2?'🥉 ':''}${p.name}</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <div class="at-pts">${scores[p.id]}</div>
+        <button class="act-btn" onclick="openModal('${p.id}')">+ Pontos</button>
+      </div>
+    </div>
+  `).join('')
+}
+
+function renderLogs() {
+  if (!logs.length) {
+    document.getElementById('log-list').innerHTML = '<div class="log-empty">Nenhuma ação registrada ainda.</div>'
+    return
+  }
+  document.getElementById('log-list').innerHTML = logs.map(l => {
+    const p = PARTICIPANTS.find(x => x.id === l.participant_id)
+    const date = new Date(l.created_at)
+    const time = date.toLocaleString('pt-BR', {day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})
+    return `
+      <div class="log-row">
+        <div class="log-pts ${l.points < 0 ? 'neg' : ''}">${l.points > 0 ? '+' : ''}${l.points}</div>
+        <div class="log-av" style="width:28px;height:28px;border-radius:50%;background:${p?.color};display:flex;align-items:center;justify-content:center;font-family:'Bebas Neue',sans-serif;font-size:.7rem;color:#fff;flex-shrink:0">${ini(p?.name||'?')}</div>
+        <div class="log-name">${p?.name||'?'}</div>
+        <div class="log-reason">${l.reason}</div>
+        <div class="log-time">${time}</div>
+      </div>
+    `
+  }).join('')
+}
+
+// ── MODAL ─────────────────────────────────────────────────────────
+function openModal(id) {
+  activeId = id
+  const p = PARTICIPANTS.find(x => x.id === id)
+  document.getElementById('modal-name').textContent = p.name
+  document.getElementById('modal-pts-display').textContent = scores[id] + ' pontos atualmente'
+  document.getElementById('modal-bg').classList.add('open')
+}
+
+function closeModal() {
+  document.getElementById('modal-bg').classList.remove('open')
+  activeId = null
+}
+
+document.getElementById('modal-bg').addEventListener('click', e => {
+  if (e.target === document.getElementById('modal-bg')) closeModal()
+})
+
+// ── AÇÕES ─────────────────────────────────────────────────────────
+async function addPts(pts, reason) {
+  if (!activeId) return
+  const newTotal = (scores[activeId] || 0) + pts
+  await db.from('scores').upsert({ participant_id: activeId, points: newTotal }, { onConflict: 'participant_id' })
+  await db.from('logs').insert({ participant_id: activeId, points: pts, reason })
+  scores[activeId] = newTotal
+  const p = PARTICIPANTS.find(x => x.id === activeId)
+  closeModal()
+  renderTable()
+  await loadLogs()
+  showToast(`${p.name} +${pts} pts (${reason})`)
+}
+
+async function removePts() {
+  if (!activeId) return
+  const current = scores[activeId] || 0
+  if (current === 0) { showToast('Participante já tem 0 pontos'); return }
+  const val = prompt(`Quantos pontos remover de ${PARTICIPANTS.find(x=>x.id===activeId).name}? (atual: ${current})`)
+  const n = parseInt(val)
+  if (!n || n <= 0) return
+  const newTotal = Math.max(0, current - n)
+  await db.from('scores').upsert({ participant_id: activeId, points: newTotal }, { onConflict: 'participant_id' })
+  await db.from('logs').insert({ participant_id: activeId, points: -n, reason: '❌ Correção manual' })
+  scores[activeId] = newTotal
+  const p = PARTICIPANTS.find(x => x.id === activeId)
+  closeModal()
+  renderTable()
+  await loadLogs()
+  showToast(`${p.name} -${n} pts removidos`)
+}
+
+async function loadLogs() {
+  const { data } = await db.from('logs').select('*').order('created_at', { ascending: false }).limit(50)
+  logs = data || []
+  renderLogs()
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast')
+  t.textContent = msg
+  t.classList.add('show')
+  setTimeout(() => t.classList.remove('show'), 2500)
+}
+</script>
+</body>
+</html>
